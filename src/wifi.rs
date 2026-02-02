@@ -1,6 +1,7 @@
 use std::error::Error as StdError;
 use std::fmt::{Debug, Display};
 use std::convert::TryFrom;
+use crate::macro_utils::multiline_attr;
 
 #[derive(Debug, PartialEq, Eq, Clone, PartialOrd, Ord)]
 pub struct MACAddr {
@@ -8,14 +9,14 @@ pub struct MACAddr {
 }
 
 #[derive(Debug)]
-pub enum MACAddrError { //TODO implement ORD
+pub enum MACAddrError {
     WrongFormat,
 }
 
 impl Display for MACAddrError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::WrongFormat => write!(f, "Wrong format")
+            Self::WrongFormat => write!(f, "Wrong format. Use XX:XX:XX:XX:XX:XX")
         }
     }
 }
@@ -26,51 +27,30 @@ impl TryFrom<&str> for MACAddr {
     type Error = MACAddrError;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        const MACADDR_NO_DELIM_LEN: usize = 12;
-        const MACADDR_DELIM_LEN: usize = 17; //MACADDR_DELIM_LEN should be bigger than
-                                             //MACADDR_NO_DELIM_LEN
+        const MACADDR_PARTS_NR: usize = 6;
+        const MACADDR_FULL_LEN: usize = 2 * MACADDR_PARTS_NR + (MACADDR_PARTS_NR - 1);
 
-        if value.len() > MACADDR_DELIM_LEN { return Err(Self::Error::WrongFormat); }
+        if value.len() != MACADDR_FULL_LEN { return Err(Self::Error::WrongFormat); }
 
-        let mut res: Self = Self { bytes: [0; 6] };
+        let mut res= Self { bytes: [0; 6] };
 
-        if value.len() == MACADDR_NO_DELIM_LEN {
-            for i in 0..6 {
-                match u8::from_str_radix(&value[2*i..2*i+2], 16) {
-                    Ok(b) => res.bytes[i] = b,
-                    _ => return Err(Self::Error::WrongFormat),
+        let parts: Vec<&str> = value.split(':').collect();
+        
+        if parts.len() == MACADDR_PARTS_NR {
+            for (part, byte) in parts.into_iter().zip(res.bytes.iter_mut()) {
+                if let Ok(b) = u8::from_str_radix(part, 16) {
+                    *byte = b;
+                } else {
+                    return Err(Self::Error::WrongFormat);
                 }
             }
 
             Ok(res)
-        } else if value.len() == MACADDR_DELIM_LEN {
-            let delim = value.bytes()
-                .nth(2)
-                .expect("MACADDR_DELIM_LEN should be bigger than 3");
-
-            for i in 0..5 {
-                if delim != value.bytes().nth(3*i + 2)
-                    .expect("MACADDR_DELIM_LEN should be bigger than 14") {
-                        return Err(Self::Error::WrongFormat);
-                }
-
-                match u8::from_str_radix(&value[3*i..3*i+2], 16) {
-                    Ok(b) => res.bytes[i] = b,
-                    _ => return Err(Self::Error::WrongFormat),
-                }
-            }
-
-            match u8::from_str_radix(&value[15..17], 16) {
-                Ok(b) => res.bytes[5] = b,
-                Err(_) => return Err(Self::Error::WrongFormat),
-            }
-
-            Ok(res)
-        } else {
-            Err(
-                Self::Error::WrongFormat
-            )
         }
+        else {
+            Err(Self::Error::WrongFormat)
+        }
+
     }
 }
 
@@ -120,23 +100,29 @@ impl Display for WiFi {
     }
 }
 
-#[async_trait::async_trait]
-pub trait WiFiService {
-    async fn list_wifis(&self) -> Result<Vec<WiFi>, Box<dyn StdError>>;
-    async fn list_active_wifis(&self) -> Result<Vec<WiFi>, Box<dyn StdError>>;
+#[derive(Debug)]
+pub enum Error {
+    WiFiAPIIsNotAvailable,
 }
 
-macro_rules! multiline_attr {
-    { #!$attr:tt $($its:item)+ } => {
-        $(
-            #$attr
-            $its
-        )+
-    };
+impl Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::WiFiAPIIsNotAvailable => write!(f, "WiFi API isn't available"),
+        }
+    }
+}
+
+impl StdError for Error {}
+
+#[async_trait::async_trait]
+pub trait WiFiService {
+    async fn list_wifis(&self) -> Result<Vec<WiFi>, Error>;
+    async fn list_active_wifis(&self) -> Result<Vec<WiFi>, Error>;
 }
 
 multiline_attr! {
     #![cfg(feature = "network-manager")]
-    mod wifi_nm;
+    pub mod wifi_nm;
     pub use wifi_nm::NMWiFiService;
 }

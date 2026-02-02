@@ -3,8 +3,6 @@ use std::fmt::Debug;
 
 use chrono::{DateTime, offset::Utc};
 
-pub mod wifi_bind;
-
 pub struct SecuriryEvent {
     id: String,
     description: String,
@@ -43,3 +41,5 @@ impl Debug for SecuriryEvent {
         write!(f, "{}", self)
     }
 }
+
+pub mod wifi_bind;
