@@ -1,0 +1,18 @@
+[package]
+name = "qkwifilock-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-trait = "0.1.89"
+chrono = "0.4.42"
+futures = "0.3.31"
+rusty_network_manager = { git = "https://github.com/KevinVoell/network_manager.git", branch = "main", version = "0.7.1", optional = true }
+tokio = { version = "1.47.1", features = ["macros", "rt-multi-thread", "sync", "time"], optional = true }
+zbus = { version = "5.11.0", optional = true }
+rodio = { version = "0.21.1", optional = true }
+
+[features]
+default = ["network-manager", "sound_alarm" ]
+network-manager = ["dep:rusty_network_manager", "dep:tokio", "dep:zbus"]
+sound_alarm = [ "dep:rodio" ]

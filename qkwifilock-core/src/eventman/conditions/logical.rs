@@ -1,5 +1,5 @@
 use super::Condition;
-use crate::security::SecuriryEvent;
+use super::Event;
 use std::{error::Error as StdError, fmt::Display};
 
 pub struct NotCondition {
@@ -12,10 +12,14 @@ impl NotCondition {
             inner_cond: cond,
         }
     }
+
+    pub fn inner_cond(&self) -> &dyn Condition {
+        self.inner_cond.as_ref()
+    }
 }
 
 impl Condition for NotCondition {
-    fn check(&self, event: &SecuriryEvent) -> bool {
+    fn check(&self, event: &Event) -> bool {
         !self.inner_cond.check(event)
     }
 }
@@ -49,10 +53,14 @@ impl AndCondition {
 
         Ok(res)
     }
+
+    pub fn inner_conds(&self) -> &Vec<Box<dyn Condition>> {
+        &self.inner_conds
+    }
 }
 
 impl Condition for AndCondition {
-    fn check(&self, event: &SecuriryEvent) -> bool {
+    fn check(&self, event: &Event) -> bool {
         for cond in self.inner_conds.iter() {
             if !cond.check(event) {
                 return false;
@@ -79,10 +87,14 @@ impl OrCondition {
 
         Ok(res)
     }
+
+    pub fn inner_conds(&self) -> &Vec<Box<dyn Condition>> {
+        &self.inner_conds
+    }
 }
 
 impl Condition for OrCondition {
-    fn check(&self, event: &SecuriryEvent) -> bool {
+    fn check(&self, event: &Event) -> bool {
         for cond in self.inner_conds.iter() {
             if cond.check(event) {
                 return true;

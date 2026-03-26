@@ -1,24 +1,23 @@
 use std::error::Error as StdError;
 
-use crate::security::SecuriryEvent;
-
 use super::actions::Action;
+use super::events::Event;
 use super::conditions::Condition;
 
 pub struct Rule {
-    cond: Box<dyn Condition>,
-    action: Box<dyn Action>,
+    cond: Box<dyn Condition + Sync + Send>,
+    action: Box<dyn Action + Sync + Send>,
 }
 
 impl Rule {
-    pub fn new(cond: Box<dyn Condition>, action: Box<dyn Action>) -> Self {
+    pub fn new(cond: Box<dyn Condition + Sync + Send>, action: Box<dyn Action + Sync + Send>) -> Self {
         Self {
             cond: cond,
             action: action,
         }
     }
 
-    pub fn apply(&self, event: &SecuriryEvent) -> Result<bool, Box<dyn StdError>> {
+    pub fn apply(&self, event: &Event) -> Result<bool, Box<dyn StdError>> {
         if self.cond.check(event) {
             if let Err(err) = self.action.run() {
                 Err(err)

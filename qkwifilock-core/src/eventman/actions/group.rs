@@ -1,7 +1,7 @@
 use std::fmt::Display;
 use std::error::Error as StdError;
 
-use crate::eventman::actions::Action;
+use super::Action;
 
 pub struct GroupAction {
     inner_actions: Vec<Box<dyn Action>>,
@@ -9,9 +9,13 @@ pub struct GroupAction {
 
 impl GroupAction {
     pub fn new(actions: Vec<Box<dyn Action>>) -> Self {
-        Self{
+        Self {
             inner_actions: actions,
         }
+    }
+
+    pub fn inner_actions(&self) -> &Vec<Box<dyn Action>> {
+        &self.inner_actions
     }
 }
 

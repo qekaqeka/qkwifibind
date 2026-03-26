@@ -1,5 +1,3 @@
-#![feature(ascii_char)]
-
 pub mod macro_utils;
 pub mod wifi;
 pub mod device;

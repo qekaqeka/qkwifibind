@@ -1,11 +1,10 @@
 use std::time::Duration;
 
 use clap::{crate_name, Arg, ArgAction, Command};
-use qkwifilock::wifi::{MACAddr, NMWiFiService, WiFiService};
-use qkwifilock::security::wifi_bind::{WiFiBind, WiFiBindService};
+use qkwifilock_core::wifi::{MACAddr, NMWiFiService, WiFiService};
+use qkwifilock_core::security::wifi_bind::{WiFiBind, WiFiBindService};
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cmd = Command::new(crate_name!())
         .arg(
             Arg::new("lock-connected")

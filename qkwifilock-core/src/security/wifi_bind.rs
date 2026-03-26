@@ -5,7 +5,7 @@ use tokio::runtime;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Mutex, Arc, Condvar};
 
-use super::SecuriryEvent;
+use crate::eventman::events::Event;
 use crate::wifi::{MACAddr, WiFiService, WiFi};
 
 mod events;
@@ -68,7 +68,7 @@ fn wifis_match_wifi_binds<'a>(wifis: &[WiFi], binds: &'a [WiFiBind]) -> Option<&
     return None;
 }
 
-fn wifis_check_loop(wbs: Arc<WiFiBindServiceShared>, wifi_service: Box<dyn WiFiService + Send>, tx: Sender<SecuriryEvent>) -> () {
+fn wifis_check_loop(wbs: Arc<WiFiBindServiceShared>, wifi_service: Box<dyn WiFiService + Send>, tx: Sender<Event>) -> () {
     let rt = runtime::Builder::new_current_thread().build().unwrap();
 
     loop {
@@ -109,11 +109,11 @@ fn wifis_check_loop(wbs: Arc<WiFiBindServiceShared>, wifi_service: Box<dyn WiFiS
 }
 
 impl WiFiBindService {
-    pub fn new(wifi_serivce: Box<dyn WiFiService + Send>,
+    pub fn new(wifi_service: Box<dyn WiFiService + Send>,
         cooldown: Duration,
         active_binds: Vec<WiFiBind>,
         passive_binds: Vec<WiFiBind>,
-    ) -> (Self, Receiver<SecuriryEvent>) {
+    ) -> (Self, Receiver<Event>) {
 
         let shared = WiFiBindServiceShared {
             active_binds: active_binds,
@@ -129,7 +129,7 @@ impl WiFiBindService {
         let (tx, rx) = mpsc::channel();
         let this = Self {
             shared: shared,
-            _thrd: thread::spawn(move || wifis_check_loop(shared_clone, wifi_serivce, tx)),
+            _thrd: thread::spawn(move || wifis_check_loop(shared_clone, wifi_service, tx)),
         };
 
         return (this, rx);

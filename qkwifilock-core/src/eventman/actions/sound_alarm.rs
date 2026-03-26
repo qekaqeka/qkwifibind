@@ -1,6 +1,6 @@
 use std::{fmt::Display, fs::File, io::BufReader, path::PathBuf};
 use super::Action;
-use rodio::{Decoder, Device, DeviceTrait, OutputStream, OutputStreamBuilder, Sink, cpal::traits::HostTrait, source::Source};
+use rodio::{Decoder, DeviceTrait, OutputStream, OutputStreamBuilder, Sink, cpal::traits::HostTrait};
 use std::error::Error as StdError;
 use rodio::cpal::Host;
 
@@ -20,12 +20,12 @@ impl Display for Error {
 impl StdError for Error {}
 
 pub struct SoundAlarmAction {
-    sound_file: File,
+    sound_file: PathBuf,
     device_name: Option<String>,
 }
 
 impl SoundAlarmAction {
-    pub fn new(sound_file: File, device_name: Option<String>) -> Self {
+    pub fn new(sound_file: PathBuf, device_name: Option<String>) -> Self {
         Self {
             sound_file: sound_file,
             device_name: device_name,
@@ -50,13 +50,11 @@ impl SoundAlarmAction {
 
     fn play(&self) -> Result<(), Box<dyn StdError>> {
         let stream = self.get_out_stream()?;
-        let sink = Sink::connect_new(&stream.mixer());
-        sink.set_volume(5.0);
 
-        let file = BufReader::new(self.sound_file.match);
+        let file = File::open(&self.sound_file)?;
+        let file = BufReader::new(file);
 
-        sink.append(Decoder::try_from(file)?);
-
+        let _ = rodio::play(stream.mixer(), file);
 
         Ok(())
     }
